@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahorcado Matemático - Circunferencia</title>
+
+<style>
+body{
+    font-family: 'Trebuchet MS', sans-serif;
+    background: radial-gradient(circle,#0b3d91,#081c3a);
+    color:white;
+    text-align:center;
+    margin:0;
+    padding:20px;
+}
+
+h1{
+    color:#ffd700;
+    text-shadow:2px 2px 5px black;
+}
+
+.contenedor{
+    max-width:900px;
+    margin:auto;
+    background:rgba(255,255,255,0.08);
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 0 20px rgba(255,255,255,0.3);
+}
+
+#pista{
+    background:#ffd700;
+    color:#000;
+    padding:10px;
+    border-radius:10px;
+    font-weight:bold;
+    margin:15px;
+}
+
+#palabra{
+    font-size:40px;
+    letter-spacing:10px;
+    margin:20px;
+}
+
+#teclado{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:8px;
+}
+
+.letra{
+    width:45px;
+    height:45px;
+    border:none;
+    border-radius:10px;
+    background:#00c3ff;
+    color:white;
+    font-size:20px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.letra:hover{
+    background:#00e1ff;
+}
+
+.letra:disabled{
+    background:#555;
+    cursor:not-allowed;
+}
+
+.info{
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    margin:15px;
+    font-size:20px;
+}
+
+canvas{
+    background:white;
+    border-radius:15px;
+    margin:15px;
+}
+
+#mensajeFinal{
+    font-size:28px;
+    color:#ffd700;
+    margin-top:20px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 AHORCADO MATEMÁTICO: CIRCUNFERENCIA</h1>
+
+<div class="contenedor">
+
+<h2 id="nivel"></h2>
+
+<div id="pista"></div>
+
+<canvas id="canvas" width="250" height="250"></canvas>
+
+<div id="palabra"></div>
+
+<div class="info">
+<div>⭐ Puntos: <span id="puntos">0</span></div>
+<div>❌ Letras Incorrectas: <span id="erroresTotal">0</span></div>
+</div>
+
+<div id="teclado"></div>
+
+<div id="mensajeFinal"></div>
+
+</div>
+
+<script>
+
+const palabras = [
+
+{
+palabra:"RADIO",
+pista:"Segmento que va desde el centro hasta la circunferencia."
+},
+
+{
+palabra:"DIAMETRO",
+pista:"Segmento que pasa por el centro y une dos puntos."
+},
+
+{
+palabra:"CUERDA",
+pista:"Une dos puntos de la circunferencia sin pasar necesariamente por el centro."
+},
+
+{
+palabra:"ARCO",
+pista:"Porción curva de una circunferencia."
+},
+
+{
+palabra:"CENTRO",
+pista:"Punto equidistante de todos los puntos de la circunferencia."
+},
+
+{
+palabra:"TANGENTE",
+pista:"Recta que toca la circunferencia en un solo punto."
+},
+
+{
+palabra:"SECANTE",
+pista:"Recta que corta la circunferencia en dos puntos."
+},
+
+{
+palabra:"PERIMETRO",
+pista:"Longitud total del borde de una circunferencia."
+},
+
+{
+palabra:"CIRCULO",
+pista:"Región interior limitada por una circunferencia."
+},
+
+{
+palabra:"CIRCUNFERENCIA",
+pista:"Línea curva cerrada cuyos puntos están a igual distancia del centro."
+}
+
+];
+
+let indice = 0;
+let puntos = 0;
+let erroresTotales = 0;
+let erroresActuales = 0;
+const maxErrores = 6;
+
+let palabraActual="";
+let palabraOculta=[];
+
+const palabraDiv=document.getElementById("palabra");
+const teclado=document.getElementById("teclado");
+const pista=document.getElementById("pista");
+const nivel=document.getElementById("nivel");
+
+function crearTeclado(){
+
+const letras="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+
+teclado.innerHTML="";
+
+for(let letra of letras){
+
+const btn=document.createElement("button");
+btn.textContent=letra;
+btn.className="letra";
+
+btn.onclick=()=>seleccionarLetra(letra,btn);
+
+teclado.appendChild(btn);
+}
+}
+
+function cargarPalabra(){
+
+erroresActuales=0;
+limpiarCanvas();
+
+let item=palabras[indice];
+
+palabraActual=item.palabra;
+palabraOculta=Array(palabraActual.length).fill("_");
+
+nivel.textContent=`Palabra ${indice+1} de ${palabras.length}`;
+
+pista.innerHTML="💡 Pista: "+item.pista;
+
+mostrarPalabra();
+
+crearTeclado();
+}
+
+function mostrarPalabra(){
+palabraDiv.textContent=palabraOculta.join(" ");
+}
+
+function seleccionarLetra(letra,btn){
+
+btn.disabled=true;
+
+if(palabraActual.includes(letra)){
+
+for(let i=0;i<palabraActual.length;i++){
+if(palabraActual[i]===letra){
+palabraOculta[i]=letra;
+}
+}
+
+mostrarPalabra();
+
+if(!palabraOculta.includes("_")){
+
+puntos+=10;
+document.getElementById("puntos").textContent=puntos;
+
+setTimeout(()=>{
+siguientePalabra();
+},1000);
+}
+
+}else{
+
+erroresActuales++;
+erroresTotales++;
+
+document.getElementById("erroresTotal").textContent=erroresTotales;
+
+dibujarAhorcado(erroresActuales);
+
+if(erroresActuales>=maxErrores){
+
+setTimeout(()=>{
+siguientePalabra();
+},1000);
+}
+}
+}
+
+function siguientePalabra(){
+
+indice++;
+
+if(indice>=palabras.length){
+finalizarJuego();
+return;
+}
+
+cargarPalabra();
+}
+
+function finalizarJuego(){
+
+teclado.innerHTML="";
+
+nivel.textContent="🏆 Juego Finalizado";
+
+pista.style.display="none";
+
+palabraDiv.innerHTML="";
+
+document.getElementById("mensajeFinal").innerHTML=
+`
+PUNTAJE FINAL: ${puntos} puntos<br><br>
+LETRAS INCORRECTAS: ${erroresTotales}<br><br>
+🔒 El juego ha terminado y no puede reiniciarse.
+`;
+}
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+function limpiarCanvas(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.lineWidth=4;
+
+ctx.beginPath();
+ctx.moveTo(20,230);
+ctx.lineTo(180,230);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(60,230);
+ctx.lineTo(60,20);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(60,20);
+ctx.lineTo(150,20);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(150,20);
+ctx.lineTo(150,50);
+ctx.stroke();
+}
+
+function dibujarAhorcado(error){
+
+switch(error){
+
+case 1:
+ctx.beginPath();
+ctx.arc(150,70,20,0,Math.PI*2);
+ctx.stroke();
+break;
+
+case 2:
+ctx.beginPath();
+ctx.moveTo(150,90);
+ctx.lineTo(150,150);
+ctx.stroke();
+break;
+
+case 3:
+ctx.beginPath();
+ctx.moveTo(150,105);
+ctx.lineTo(120,130);
+ctx.stroke();
+break;
+
+case 4:
+ctx.beginPath();
+ctx.moveTo(150,105);
+ctx.lineTo(180,130);
+ctx.stroke();
+break;
+
+case 5:
+ctx.beginPath();
+ctx.moveTo(150,150);
+ctx.lineTo(120,190);
+ctx.stroke();
+break;
+
+case 6:
+ctx.beginPath();
+ctx.moveTo(150,150);
+ctx.lineTo(180,190);
+ctx.stroke();
+break;
+}
+}
+
+cargarPalabra();
+
+</script>
+
+</body>
+</html>
